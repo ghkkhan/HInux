@@ -1,3 +1,8 @@
+;
+;   Prints time on boot. thats all. beginning test file.
+;
+
+
 org 0x7C00
 bits 16
 
@@ -113,4 +118,5 @@ main:
 
 
 times 510-($-$$) db 0
-dw 0AA55h
+dw 0AA55h ; these two bytes should be at the last 2 bytes of the first sector
+;           Tells the bios that the first sector has a boot loader...
