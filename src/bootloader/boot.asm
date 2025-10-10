@@ -8,7 +8,7 @@ start:
 
 main:
     
-    ; cli ; no interruptions
+    cli ; no interruptions
     cld ; some sort of clear flag instruction
 
     mov ax, 0x50

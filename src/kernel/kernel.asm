@@ -10,8 +10,8 @@ start:
     jmp main
 
 data:
-    msg     db  ENDL, ENDL, 'Welocme to HInux!!',ENDL,'Here is the time you requested: ',0
-
+    msg     db  ENDL, ENDL, 'Welocme to HInux!!',ENDL,'Here is the time you requested: '    ,0
+    msg2    db  ENDL, 'Type Anything:', ENDL, 0
 ; -------- CODE Base
 main:
 
@@ -27,7 +27,40 @@ main:
     call printf
 
     call print_time
+
+    ;testing for input read
+    mov si, msg2
+    call printf
+    call text_editor
     jmp done
+
+
+text_editor:
+    push ax
+
+.loop
+    xor ah, ah
+    int 0x16        ; keyboard read interrupt
+    call putchar
+    
+    cmp al, 0x03    ; Ctrl-C character. end of text
+    jz .done        ; if al == 0x03, finish loop and return to main
+
+    cmp al, 0x0D
+    jz .if
+    jmp .endif 
+.if:
+    mov al, 0x0A
+    call putchar
+
+.endif:
+
+    jmp .loop
+
+
+.done:
+    pop ax
+    ret
 
 putchar:
     ; print interrupt setup: prints the lower byte of ax (al) to screen
@@ -170,6 +203,14 @@ print_time:
     jmp .time_fixed ; return to hard coded caller.
 
 .done:
+    ; printout new line before returning...
+    mov al, 0x2E
+    call putchar
+    mov al, 0x0A
+    call putchar
+    mov al, 0x0D
+    call putchar
+
     pop dx
     pop cx
     pop bx
