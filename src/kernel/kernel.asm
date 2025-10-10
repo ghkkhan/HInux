@@ -3,6 +3,9 @@ bits 16
 
 %define ENDL 0x0D, 0x0A
 
+; CHANGE TIME_DIF to 0x04 for EST
+%define TIME_DIF 0x05
+
 start:
     jmp main
 
@@ -89,15 +92,22 @@ print_time:
     mov bl, ch
     push bx
 
-    mov cx, 2       ; Used to iterate through the loop 3 types (HH:MM:SS)
+    mov cx, 0x02       ; Used to iterate through the loop 3 types (HH:MM:SS)
 
 .loop:
     pop bx          ; pop from stack and store in bx
 
+    ; if printing hour, jump to time_fix function
+    push cx      ; store value of cx in case it changes
+    cmp cx, 0x02     ; stores the result of OR into cx
+    jz .fix_time
+
+.time_fixed: ; used for jumping back from fixing the hour...
+    pop cx      ; put value of cx back into itself
+
     ; setup digit 1 of time
     mov al, bl
     and al, 0xf0
-
     shr al, 0x04    ; shift the value to the lower bits
     add al, 0x30    ; add '0' to the value of al to get the ascii of time
 
@@ -119,6 +129,45 @@ print_time:
     call putchar
 
     jmp .loop
+
+.fix_time:
+    ; time is stored in in bl register in BCD format...
+    ; take first 4 stored bits * 10 + lower 4 bits and store in al... 
+    ; subtract 6 to convert from utc to cst, then push back ot BCD format in bl
+
+    push cx
+    mov cx, 10
+
+    mov al, bl
+    and al, 0xf0
+    shr al, 0x04    ; shift the value to the lower bits
+    
+    
+    mul cx        ; multiplies value of al by 10
+
+    mov ah, al      ; store the digit into AH and begin working on the second digit
+    mov al, bl
+    and al, 0x0f
+    add ah, al      ; adds the two numbers together, effectively giving us 1 byte representing the hours
+    sub ah, TIME_DIF    ; cst:= utc - 5
+
+    js .if          ; if sign bit is true, then underflow occured
+    jmp .endif      ; else jump to endif
+
+.if:
+    add ah, 0x24    ; add 24 to ah and hope it works
+.endif:
+    ; convert the binary back to BCD and store in bl
+    mov al, ah
+    xor ah, ah
+
+    div cx        ; divides ax by 10 and stores the quotient in ax, mod in dx
+    shl al, 0x04    ; should shift value of al (0/1/2) to left
+    add al, dl      ; add the mod value(0-9) on to the bit-shifted al
+    mov bl, al  
+
+    pop cx
+    jmp .time_fixed ; return to hard coded caller.
 
 .done:
     pop dx
